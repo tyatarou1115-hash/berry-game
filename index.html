@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ベリーちゃんゲーム</title>
+
+  <style>
+    body {
+      margin: 0;
+      text-align: center;
+      font-family: sans-serif;
+      background-color: #dff5ff;
+    }
+
+    h1 {
+      margin: 10px;
+    }
+
+    #scoreArea {
+      font-size: 22px;
+      font-weight: bold;
+      margin: 8px;
+    }
+
+    #game {
+      position: relative;
+      width: 800px;
+      height: 450px;
+      max-width: 95%;
+      margin: auto;
+      overflow: hidden;
+      border: 4px solid #555;
+      border-radius: 10px;
+      background-image: url("background.png");
+background-size: cover;
+background-position: center;
+    }
+
+    #ground {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 35px;
+      background-color: #8b5a2b;
+    }
+
+    #player {
+      position: absolute;
+      width: 130px;
+      left: 70px;
+      bottom: 35px;
+      transition: transform 0.1s;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    #enemy {
+      position: absolute;
+      right: -100px;
+      bottom: 35px;
+      width: 75px;
+      height: 75px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 60px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #enemy:hover {
+      transform: scale(1.1);
+    }
+
+    button {
+      margin: 10px 4px;
+      padding: 12px 20px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    #message {
+      font-size: 18px;
+      font-weight: bold;
+      min-height: 28px;
+    }
+
+    #restartButton {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>ベリーちゃんゲーム</h1>
+
+  <div id="scoreArea">
+    スコア：
+    <span id="score">0</span>
+  </div>
+
+  <div id="game">
+    <div id="ground"></div>
+
+    <img
+      id="player"
+      src="berrypictureb.png"
+      alt="ベリーちゃん"
+    >
+
+    <div id="enemy">👾</div>
+  </div>
+
+  <div>
+    <button id="leftButton">← 左</button>
+    <button id="jumpButton">ジャンプ！</button>
+    <button id="rightButton">右 →</button>
+    <button id="restartButton">もう一度遊ぶ</button>
+  </div>
+
+  <p id="message">
+    敵をクリックしてポイントをゲット！ぶつかりそうになったらジャンプ！
+  </p>
+
+  <script>
+    let score = 0;
+    let playerX = 70;
+    let playerY = 35;
+
+    let enemyX = 800;
+    let enemySpeed = 4;
+
+    let isJumping = false;
+    let jumpSpeed = 0;
+    let gameOver = false;
+
+    const player = document.getElementById("player");
+    const enemy = document.getElementById("enemy");
+    const scoreText = document.getElementById("score");
+    const message = document.getElementById("message");
+    const restartButton = document.getElementById("restartButton");
+
+    function movePlayer(amount) {
+      if (gameOver) {
+        return;
+      }
+
+      playerX = playerX + amount;
+
+      if (playerX < 0) {
+        playerX = 0;
+      }
+
+      if (playerX > 650) {
+        playerX = 650;
+      }
+
+      if (amount < 0) {
+        player.style.transform = "scaleX(1)";
+      }
+
+      if (amount > 0) {
+        player.style.transform = "scaleX(-1)";
+      }
+
+      player.style.left = playerX + "px";
+    }
+
+    function jump() {
+      if (gameOver || isJumping) {
+        return;
+      }
+
+      isJumping = true;
+      jumpSpeed = 15;
+    }
+
+    function resetEnemy() {
+      enemyX = 800 + Math.random() * 300;
+      enemySpeed = 4 + Math.random() * 2;
+    }
+
+    function checkCollision() {
+
+    const playerRect = player.getBoundingClientRect();
+    const enemyRect = enemy.getBoundingClientRect();
+
+    // ベリーちゃんが十分高くジャンプしているなら
+    // 敵は下を通り抜ける
+    if (playerY > 120){
+        return;
+    }
+
+    const hit =
+        playerRect.left + 30 < enemyRect.right &&
+        playerRect.right - 30 > enemyRect.left &&
+        playerRect.bottom - 15 > enemyRect.top;
+
+    if(hit){
+        endGame();
+    }
+
+}
+
+    function endGame() {
+      gameOver = true;
+      message.textContent =
+        "ゲームオーバー！スコアは " + score + " ポイントでした。";
+
+      restartButton.style.display = "inline-block";
+    }
+
+    function restartGame() {
+      score = 0;
+      scoreText.textContent = score;
+
+      playerX = 70;
+      playerY = 35;
+
+      player.style.left = playerX + "px";
+      player.style.bottom = playerY + "px";
+
+      isJumping = false;
+      jumpSpeed = 0;
+      gameOver = false;
+
+      resetEnemy();
+
+      message.textContent =
+        "敵をクリックしてポイントをゲット！ぶつかりそうになったらジャンプ！";
+
+      restartButton.style.display = "none";
+    }
+
+    function updateGame() {
+      if (!gameOver) {
+        enemyX = enemyX - enemySpeed;
+        enemy.style.left = enemyX + "px";
+
+        if (enemyX < -100) {
+          resetEnemy();
+        }
+
+        if (isJumping) {
+          playerY = playerY + jumpSpeed;
+          jumpSpeed = jumpSpeed - 0.8;
+
+          if (playerY <= 35) {
+            playerY = 35;
+            jumpSpeed = 0;
+            isJumping = false;
+          }
+
+          player.style.bottom = playerY + "px";
+        }
+
+        checkCollision();
+      }
+
+      requestAnimationFrame(updateGame);
+    }
+
+    enemy.addEventListener("click", function () {
+      if (gameOver) {
+        return;
+      }
+
+      score = score + 1;
+      scoreText.textContent = score;
+
+      message.textContent = "敵をクリック！1ポイントゲット！";
+
+      resetEnemy();
+    });
+
+    document
+      .getElementById("leftButton")
+      .addEventListener("click", function () {
+        movePlayer(-20);
+      });
+
+    document
+      .getElementById("rightButton")
+      .addEventListener("click", function () {
+        movePlayer(20);
+      });
+
+    document
+      .getElementById("jumpButton")
+      .addEventListener("click", function () {
+        jump();
+      });
+
+    restartButton.addEventListener("click", function () {
+      restartGame();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft") {
+        movePlayer(-20);
+      }
+
+      if (event.key === "ArrowRight") {
+        movePlayer(20);
+      }
+
+      if (
+        event.key === "ArrowUp" ||
+        event.key === " "
+      ) {
+        event.preventDefault();
+        jump();
+      }
+    });
+
+    resetEnemy();
+    updateGame();
+  </script>
+
+</body>
+</html>
